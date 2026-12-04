@@ -17,9 +17,12 @@
     const app = window.PDFViewerApplication;
     const page = app?.page;
     const slug = clips.get(page);
-    const target = slug && app.pdfViewer.getPageView(page - 1)?.div;
+    const view = slug && app.pdfViewer.getPageView(page - 1);
+    const target = view?.renderingState === 3 && view.div;
     if (active && (!target || active.parentNode !== target || !active.isConnected)) {
       active.pause();
+      active.removeAttribute("src");
+      active.load();
       active.remove();
       active = undefined;
     }
