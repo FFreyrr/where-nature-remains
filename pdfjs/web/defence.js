@@ -33,7 +33,7 @@
     video.muted = true;
     video.playsInline = true;
     video.loop = true;
-    video.src = new URL(slug + '.mp4', defence).href;
+    video.src = new URL(slug + '.mp4' + (page === 9 ? '?v=exterior-2' : ''), defence).href;
     target.append(video);
     active = video;
     video.play().catch(() => video.remove());
