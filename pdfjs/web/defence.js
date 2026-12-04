@@ -12,6 +12,7 @@
   document.title = "Where Nature Remains — Thesis Defence";
   document.getElementById("previous").parentElement.classList.remove("hiddenSmallView");
   const clips = new Map([[9, 'pompeii'], [11, 'concordia'], [13, 'yingxian'], [15, 'hanging-temple']]);
+  const showGifs = new URLSearchParams(location.search).get('motion') === 'gif';
   let active;
   function updateFilm() {
     const app = window.PDFViewerApplication;
@@ -20,13 +21,24 @@
     const view = slug && app.pdfViewer.getPageView(page - 1);
     const target = view?.renderingState === 3 && view.div;
     if (active && (!target || active.parentNode !== target || !active.isConnected)) {
-      active.pause();
-      active.removeAttribute("src");
-      active.load();
+      if (active instanceof HTMLVideoElement) {
+        active.pause();
+        active.removeAttribute("src");
+        active.load();
+      }
       active.remove();
       active = undefined;
     }
     if (!target || !target.isConnected || active) return;
+    if (showGifs) {
+      const image = new Image();
+      image.className = 'case-film';
+      image.alt = '';
+      image.src = new URL('gif/' + slug + '.gif', defence).href;
+      target.append(image);
+      active = image;
+      return;
+    }
     const video = document.createElement('video');
     video.className = 'case-film';
     video.setAttribute('aria-hidden', 'true');
