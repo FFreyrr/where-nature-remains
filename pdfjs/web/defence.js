@@ -11,4 +11,39 @@
   download.download = "Where-Nature-Remains-Defence.pdf";
   document.title = "Where Nature Remains — Thesis Defence";
   document.getElementById("previous").parentElement.classList.remove("hiddenSmallView");
+  const clips = new Map([[9, 'pompeii'], [11, 'concordia'], [13, 'yingxian'], [15, 'hanging-temple']]);
+  let active;
+  function updateFilm() {
+    const app = window.PDFViewerApplication;
+    const page = app?.page;
+    const slug = clips.get(page);
+    const target = slug && app.pdfViewer.getPageView(page - 1)?.div;
+    if (active && (!target || active.parentNode !== target || !active.isConnected)) {
+      active.pause();
+      active.remove();
+      active = undefined;
+    }
+    if (!target || !target.isConnected || active) return;
+    const video = document.createElement('video');
+    video.className = 'case-film';
+    video.setAttribute('aria-hidden', 'true');
+    video.muted = true;
+    video.playsInline = true;
+    video.loop = true;
+    video.src = new URL(slug + '.mp4', defence).href;
+    target.append(video);
+    active = video;
+    video.play().catch(() => video.remove());
+  }
+  async function connect() {
+    const app = window.PDFViewerApplication;
+    if (!app) return;
+    await app.initializedPromise;
+    app.eventBus.on('pagechanging', updateFilm);
+    app.eventBus.on('pagerendered', updateFilm);
+    updateFilm();
+  }
+  if (window.PDFViewerApplication) connect();
+  else document.addEventListener('webviewerloaded', connect, { once: true });
+
 })();
