@@ -30,11 +30,12 @@
       active = undefined;
     }
     if (!target || !target.isConnected || active) return;
+    const mediaVersion = page === 9 ? 'palace-fast-start' : '58fb55b79fb5';
     if (showGifs) {
       const image = new Image();
       image.className = 'case-film';
       image.alt = '';
-      image.src = new URL('gif/' + slug + '.gif' + '?v=58fb55b79fb5', defence).href;
+      image.src = new URL('gif/' + slug + '.gif' + '?v=' + mediaVersion, defence).href;
       target.append(image);
       active = image;
       return;
@@ -45,7 +46,7 @@
     video.muted = true;
     video.playsInline = true;
     video.loop = true;
-    video.src = new URL(slug + '.mp4' + '?v=58fb55b79fb5', defence).href;
+    video.src = new URL(slug + '.mp4' + '?v=' + mediaVersion, defence).href;
     target.append(video);
     active = video;
     video.play().catch(() => video.remove());
