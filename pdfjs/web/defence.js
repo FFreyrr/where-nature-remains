@@ -17,7 +17,8 @@
   function updateFilm() {
     const app = window.PDFViewerApplication;
     const page = app?.page;
-    const slug = clips.get(page);
+    const casePage = app?.pdfDocument?.numPages === 22 ? page - 2 : page;
+    const slug = clips.get(casePage);
     const view = slug && app.pdfViewer.getPageView(page - 1);
     const target = view?.renderingState === 3 && view.div;
     if (active && (!target || active.parentNode !== target || !active.isConnected)) {
@@ -30,7 +31,7 @@
       active = undefined;
     }
     if (!target || !target.isConnected || active) return;
-    const mediaVersion = page === 9 ? 'palace-fast-start' : '58fb55b79fb5';
+    const mediaVersion = slug === 'pompeii' ? 'palace-fast-start' : '58fb55b79fb5';
     if (showGifs) {
       const image = new Image();
       image.className = 'case-film';
