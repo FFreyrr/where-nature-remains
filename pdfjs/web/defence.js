@@ -34,7 +34,7 @@
       const image = new Image();
       image.className = 'case-film';
       image.alt = '';
-      image.src = new URL('gif/' + slug + '.gif' + (page === 9 ? '?v=assembly-peel-3' : ''), defence).href;
+      image.src = new URL('gif/' + slug + '.gif' + '?v=58fb55b79fb5', defence).href;
       target.append(image);
       active = image;
       return;
@@ -45,7 +45,7 @@
     video.muted = true;
     video.playsInline = true;
     video.loop = true;
-    video.src = new URL(slug + '.mp4' + (page === 9 ? '?v=assembly-peel-3' : ''), defence).href;
+    video.src = new URL(slug + '.mp4' + '?v=58fb55b79fb5', defence).href;
     target.append(video);
     active = video;
     video.play().catch(() => video.remove());
