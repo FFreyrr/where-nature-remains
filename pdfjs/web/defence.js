@@ -1,6 +1,7 @@
 // The defence entry and the full thesis share this viewer.
 (() => {
-  const file = new URLSearchParams(location.search).get("file");
+  const params = new URLSearchParams(location.search);
+  const file = params.get("file");
   if (!file) return;
   const requested = new URL(file, location.href);
   const defence = new URL("../../defence/Where-Nature-Remains-Defence.pdf", location.href);
@@ -11,17 +12,41 @@
   download.download = "Where-Nature-Remains-Defence.pdf";
   document.title = "Where Nature Remains — Thesis Defence";
   document.getElementById("previous").parentElement.classList.remove("hiddenSmallView");
-  const clips = new Map([[9, 'pompeii'], [11, 'concordia'], [13, 'yingxian'], [15, 'hanging-temple']]);
-  const showGifs = new URLSearchParams(location.search).get('motion') === 'gif';
+  const clips = new Map([[9, "pompeii"], [11, "concordia"], [13, "yingxian"], [15, "hanging-temple"]]);
+  const showGifs = params.get("motion") === "gif";
   let active;
+  let prepared;
+
+  function prepare(slug) {
+    if (prepared?.dataset.slug === slug) return;
+    if (prepared) {
+      prepared.removeAttribute("src");
+      prepared.load();
+      prepared = undefined;
+    }
+    if (!slug) return;
+    const video = document.createElement("video");
+    video.dataset.slug = slug;
+    video.className = "case-film";
+    video.preload = "auto";
+    video.defaultMuted = video.muted = true;
+    video.playsInline = true;
+    video.loop = true;
+    video.setAttribute("aria-label", slug.replace(/-/g, " ") + " animation");
+    video.src = new URL(slug + ".mp4?v=stream-1", defence).href;
+    prepared = video;
+    video.load();
+  }
+
   function updateFilm() {
     const app = window.PDFViewerApplication;
-    const page = app?.page;
-    const casePage = app?.pdfDocument?.numPages >= 22 ? page - 2 : page;
+    if (!app?.pdfDocument) return;
+    const page = app.page;
+    const casePage = app.pdfDocument.numPages >= 22 ? page - 2 : page;
     const slug = clips.get(casePage);
     const view = slug && app.pdfViewer.getPageView(page - 1);
     const target = view?.renderingState === 3 && view.div;
-    if (active && (!target || active.parentNode !== target || !active.isConnected)) {
+    if (active && (active.dataset.slug !== slug || !active.isConnected)) {
       if (active instanceof HTMLVideoElement) {
         active.pause();
         active.removeAttribute("src");
@@ -30,37 +55,45 @@
       active.remove();
       active = undefined;
     }
-    if (!target || !target.isConnected || active) return;
-    const mediaVersion = slug === 'pompeii' ? 'palace-fast-start' : '58fb55b79fb5';
+    if (!slug) {
+      if (!showGifs && !navigator.connection?.saveData) {
+        const next = Array.from(clips).find(([number]) => number > casePage);
+        prepare(next?.[1]);
+      }
+      return;
+    }
+    if (active) return;
+    if (!showGifs) prepare(slug);
+    if (!target?.isConnected) return;
     if (showGifs) {
       const image = new Image();
-      image.className = 'case-film';
-      image.alt = '';
-      image.src = new URL('gif/' + slug + '.gif' + '?v=' + mediaVersion, defence).href;
+      image.className = "case-film";
+      image.dataset.slug = slug;
+      image.alt = "";
+      const version = slug === "pompeii" ? "palace-fast-start" : "58fb55b79fb5";
+      image.src = new URL("gif/" + slug + ".gif?v=" + version, defence).href;
       target.append(image);
       active = image;
       return;
     }
-    const video = document.createElement('video');
-    video.className = 'case-film';
-    video.setAttribute('aria-hidden', 'true');
-    video.muted = true;
-    video.playsInline = true;
-    video.loop = true;
-    video.src = new URL(slug + '.mp4' + '?v=' + mediaVersion, defence).href;
-    target.append(video);
+    const video = prepared;
+    prepared = undefined;
     active = video;
-    video.play().catch(() => video.remove());
+    target.append(video);
+    video.play().catch(() => {
+      if (active !== video) return;
+      video.controls = true;
+      video.style.pointerEvents = "auto";
+    });
   }
   async function connect() {
     const app = window.PDFViewerApplication;
     if (!app) return;
     await app.initializedPromise;
-    app.eventBus.on('pagechanging', updateFilm);
-    app.eventBus.on('pagerendered', updateFilm);
+    app.eventBus.on("pagechanging", updateFilm);
+    app.eventBus.on("pagerendered", updateFilm);
     updateFilm();
   }
   if (window.PDFViewerApplication) connect();
-  else document.addEventListener('webviewerloaded', connect, { once: true });
-
+  else document.addEventListener("webviewerloaded", connect, { once: true });
 })();
