@@ -20,6 +20,11 @@
     [14, "yingxian"],
     [16, "hanging-temple"],
   ]);
+  const clipVersions = new Map([
+    ["hanging-temple", "hanging-55s-1"],
+    ["concordia", "full-cases-1"],
+    ["yingxian", "full-cases-1"],
+  ]);
   const showGifs = params.get("motion") === "gif";
   const manifestUrl = new URL("../../defence/slides.json", location.href);
   const requestedVersion = requested.searchParams.get("v");
@@ -60,7 +65,7 @@
     video.playsInline = true;
     video.loop = true;
     video.setAttribute("aria-label", slug.replace(/-/g, " ") + " animation");
-    const version = slug === "hanging-temple" ? "hanging-55s-1" : "stream-1";
+    const version = clipVersions.get(slug) ?? "stream-1";
     video.src = new URL(slug + ".mp4?v=" + version, defence).href;
     prepared = video;
     video.load();
@@ -103,8 +108,8 @@
       image.className = withHeader ? "case-film figma-film" : "case-film";
       image.dataset.slug = slug;
       image.alt = "";
-      const version = slug === "hanging-temple" ? "hanging-55s-1" :
-        slug === "pompeii" ? "palace-fast-start" : "58fb55b79fb5";
+      const version = clipVersions.get(slug) ??
+        (slug === "pompeii" ? "palace-fast-start" : "58fb55b79fb5");
       image.src = new URL("gif/" + slug + ".gif?v=" + version, defence).href;
       target.append(image);
       active = image;

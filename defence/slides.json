@@ -1,5 +1,5 @@
 {
-  "version": "4f0aa8232ad6",
+  "version": "7fe9933eca09",
   "slides": [
     {
       "id": "30:1428",
@@ -66,7 +66,8 @@
     {
       "id": "30:1486",
       "title": "Temple of Concordia — motion study",
-      "video": "concordia"
+      "video": "concordia",
+      "videoDuration": 53
     },
     {
       "id": "30:1493",
@@ -75,7 +76,8 @@
     {
       "id": "30:1503",
       "title": "Yingxian Wooden Pagoda — motion study",
-      "video": "yingxian"
+      "video": "yingxian",
+      "videoDuration": 37.133333
     },
     {
       "id": "30:1510",
