@@ -1,5 +1,5 @@
 {
-  "version": "7fe9933eca09",
+  "version": "d9fd2f555b74",
   "slides": [
     {
       "id": "30:1428",
@@ -57,7 +57,8 @@
     {
       "id": "82:180",
       "title": "Pompeii — film highlights",
-      "video": "pompeii-highlights"
+      "video": "pompeii-highlights",
+      "videoDuration": 30
     },
     {
       "id": "30:1478",

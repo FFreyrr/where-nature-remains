@@ -21,6 +21,7 @@
     [16, "hanging-temple"],
   ]);
   const clipVersions = new Map([
+    ["pompeii-highlights", "pompeii-1108-1"],
     ["hanging-temple", "hanging-55s-1"],
     ["concordia", "full-cases-1"],
     ["yingxian", "full-cases-1"],
