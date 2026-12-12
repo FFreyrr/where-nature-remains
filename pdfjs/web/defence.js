@@ -94,10 +94,84 @@
       video.style.pointerEvents = "auto";
     });
   }
+  function connectPresenter(app) {
+    if (typeof BroadcastChannel !== "function" || !crypto.randomUUID) return;
+    let session = params.get("sync");
+    if (!/^[a-f0-9-]{36}$/.test(session ?? "")) session = null;
+
+    let channel;
+    const sendPage = () => {
+      if (!channel || !app.pdfDocument) return;
+      channel.postMessage({
+        type: "state",
+        page: app.page,
+        count: app.pdfDocument.numPages,
+        version: requested.searchParams.get("v"),
+      });
+    };
+
+    function join(id) {
+      channel = new BroadcastChannel("where-nature-remains.defence." + id);
+      channel.addEventListener("message", ({ data }) => {
+        if (data?.type === "hello") {
+          sendPage();
+        } else if (data?.type === "step" && (data.direction === 1 || data.direction === -1) && app.pdfDocument) {
+          const page = Math.max(1, Math.min(app.page + data.direction, app.pdfDocument.numPages));
+          if (page !== app.page) app.page = page;
+        }
+      });
+      sendPage();
+    }
+
+    if (session) join(session);
+    app.eventBus.on("pagechanging", sendPage);
+    app.eventBus.on("pagesinit", sendPage);
+
+    if (session && params.get("audience") === "1") {
+      if (!app.supportsFullscreen) return;
+      const fullscreen = document.createElement("button");
+      fullscreen.type = "button";
+      fullscreen.className = "toolbarButton defence-window-button";
+      fullscreen.textContent = "全屏";
+      fullscreen.title = "全屏投影";
+      fullscreen.addEventListener("click", () => app.requestPresentationMode());
+      download.before(fullscreen);
+      return;
+    }
+
+    const speaker = document.createElement("a");
+    speaker.id = "openDefencePresenter";
+    speaker.className = "toolbarButton defence-window-button";
+    speaker.textContent = "讲稿";
+    speaker.title = "打开同步讲稿窗口";
+    speaker.href = new URL("../../defence/presenter/", location.href);
+    speaker.target = "_blank";
+    speaker.addEventListener("click", event => {
+      if (!session) {
+        session = crypto.randomUUID();
+        const linkedViewer = new URL(location.href);
+        linkedViewer.searchParams.set("sync", session);
+        history.replaceState(history.state, "", linkedViewer);
+        join(session);
+      }
+      const presenter = new URL(speaker.href);
+      presenter.searchParams.set("sync", session);
+      speaker.href = presenter;
+      speaker.target = "where-nature-remains-speaker-" + session;
+      const popup = window.open(speaker.href, speaker.target, "popup,width=840,height=860");
+      if (popup) {
+        event.preventDefault();
+        popup.focus();
+      }
+    });
+    download.before(speaker);
+  }
+
   async function connect() {
     const app = window.PDFViewerApplication;
     if (!app) return;
     await app.initializedPromise;
+    connectPresenter(app);
     app.eventBus.on("pagechanging", updateFilm);
     app.eventBus.on("pagerendered", updateFilm);
     updateFilm();
