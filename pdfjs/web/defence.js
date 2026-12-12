@@ -12,7 +12,14 @@
   download.download = "Where-Nature-Remains-Defence.pdf";
   document.title = "Where Nature Remains — Thesis Defence";
   document.getElementById("previous").parentElement.classList.remove("hiddenSmallView");
-  const clips = new Map([[9, "pompeii"], [11, "concordia"], [13, "yingxian"], [15, "hanging-temple"]]);
+  const originalClips = new Map([[9, "pompeii"], [11, "concordia"], [13, "yingxian"], [15, "hanging-temple"]]);
+  const clipsWithHighlights = new Map([
+    [9, "pompeii"],
+    [10, "pompeii-highlights"],
+    [12, "concordia"],
+    [14, "yingxian"],
+    [16, "hanging-temple"],
+  ]);
   const showGifs = params.get("motion") === "gif";
   let active;
   let prepared;
@@ -43,6 +50,7 @@
     if (!app?.pdfDocument) return;
     const page = app.page;
     const casePage = app.pdfDocument.numPages >= 22 ? page - 2 : page;
+    const clips = app.pdfDocument.numPages === 24 ? clipsWithHighlights : originalClips;
     const slug = clips.get(casePage);
     const view = slug && app.pdfViewer.getPageView(page - 1);
     const target = view?.renderingState === 3 && view.div;
