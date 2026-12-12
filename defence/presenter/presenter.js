@@ -76,7 +76,13 @@ function noteFor(id) {
     // Imported notes remain available when local storage is unavailable.
   }
   const imported = findImported(id);
-  return { body: imported?.body ?? "", cue: imported?.cue ?? "" };
+  const cue = imported?.cue ?? "";
+  const duration = deck?.slides.find(slide => slide.id === id)?.videoDuration;
+  const standardCue = !cue || /^视频约\d+秒。$/.test(cue);
+  return {
+    body: imported?.body ?? "",
+    cue: Number.isFinite(duration) && standardCue ? "视频约" + Math.round(duration) + "秒。" : cue,
+  };
 }
 
 function fileStatus(message, error = false) {
@@ -134,7 +140,7 @@ function render() {
   next.disabled = page >= count;
 }
 
-fetch("../slides.json?v=figma-26").then(response => {
+fetch("../slides.json?v=hanging-55s-1").then(response => {
   if (!response.ok) throw new Error("Deck unavailable");
   return response.json();
 }).then(manifest => {

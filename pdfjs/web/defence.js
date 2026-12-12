@@ -60,7 +60,8 @@
     video.playsInline = true;
     video.loop = true;
     video.setAttribute("aria-label", slug.replace(/-/g, " ") + " animation");
-    video.src = new URL(slug + ".mp4?v=stream-1", defence).href;
+    const version = slug === "hanging-temple" ? "hanging-55s-1" : "stream-1";
+    video.src = new URL(slug + ".mp4?v=" + version, defence).href;
     prepared = video;
     video.load();
   }
@@ -102,7 +103,8 @@
       image.className = withHeader ? "case-film figma-film" : "case-film";
       image.dataset.slug = slug;
       image.alt = "";
-      const version = slug === "pompeii" ? "palace-fast-start" : "58fb55b79fb5";
+      const version = slug === "hanging-temple" ? "hanging-55s-1" :
+        slug === "pompeii" ? "palace-fast-start" : "58fb55b79fb5";
       image.src = new URL("gif/" + slug + ".gif?v=" + version, defence).href;
       target.append(image);
       active = image;
