@@ -1,5 +1,7 @@
 const byId = id => document.getElementById(id);
-const storageKey = "where-nature-remains.notes.v1";
+const storageKey = "where-nature-remains.notes.v2";
+const legacyKey = "where-nature-remains.notes.v1";
+const noteKey = id => "where-nature-remains.note." + id;
 const url = new URL(location.href);
 const linkedSession = url.searchParams.get("sync");
 const session = /^[a-f0-9-]{36}$/.test(linkedSession ?? "") ? linkedSession : crypto.randomUUID();
@@ -15,7 +17,17 @@ const file = byId("notes-file");
 const previous = byId("previous-slide");
 const next = byId("next-slide");
 const status = byId("connection");
+const edit = byId("edit-note");
+const form = byId("note-editor");
+const bodyField = byId("note-body");
+const cueField = byId("note-cue");
+const download = byId("download-notes");
+const drafts = new Map();
+const unsyncedSaves = new Map();
 let paper = loadNotes();
+let editsForSlide;
+let deck;
+let manifestFailed = false;
 let page = 1;
 let remote;
 let seenAt = -Infinity;
@@ -27,6 +39,7 @@ function readNotes(text) {
       !/^[a-f0-9]{12}$/.test(parsed.version ?? "") ||
       !Array.isArray(parsed.pages) || !parsed.pages.length ||
       parsed.pages.some(note => typeof note?.title !== "string" || typeof note.body !== "string" ||
+        (note.id !== undefined && !/^\d+:\d+$/.test(note.id)) ||
         (note.cue !== undefined && typeof note.cue !== "string"))) {
     throw new Error("Invalid notes");
   }
@@ -34,12 +47,36 @@ function readNotes(text) {
 }
 
 function loadNotes() {
-  try {
-    const text = localStorage.getItem(storageKey);
-    return text ? readNotes(text) : null;
-  } catch {
-    return null;
+  for (const key of [storageKey, legacyKey]) {
+    try {
+      const text = localStorage.getItem(key);
+      if (text) return readNotes(text);
+    } catch {
+      // An unavailable or malformed entry does not prevent importing a file.
+    }
   }
+  return null;
+}
+
+function findImported(id) {
+  if (!paper || !deck) return null;
+  const keyedNote = paper.pages.find(note => note.id === id);
+  if (keyedNote) return keyedNote;
+  const order = paper.version === deck.version ? deck.slides.map(slide => slide.id) :
+    paper.version === deck.previous?.version ? deck.previous.ids : [];
+  return paper.pages[order.indexOf(id)] ?? null;
+}
+
+function noteFor(id) {
+  if (unsyncedSaves.has(id)) return unsyncedSaves.get(id);
+  try {
+    const saved = JSON.parse(localStorage.getItem(noteKey(id)) ?? "null");
+    if (typeof saved?.body === "string" && typeof saved?.cue === "string") return saved;
+  } catch {
+    // Imported notes remain available when local storage is unavailable.
+  }
+  const imported = findImported(id);
+  return { body: imported?.body ?? "", cue: imported?.cue ?? "" };
 }
 
 function fileStatus(message, error = false) {
@@ -49,23 +86,121 @@ function fileStatus(message, error = false) {
   feedback.hidden = !message;
 }
 
+function slideAtCurrentPage() {
+  if (!deck || (remote && (remote.count !== deck.slides.length || remote.version !== deck.version))) return null;
+  return deck.slides[page - 1] ?? null;
+}
+
+function leaveEditor(keepDraft) {
+  if (!editsForSlide) return;
+  const id = editsForSlide;
+  editsForSlide = undefined;
+  const saved = noteFor(id);
+  if (keepDraft && (bodyField.value !== saved.body || cueField.value !== saved.cue)) {
+    drafts.set(id, { body: bodyField.value, cue: cueField.value });
+    fileStatus("刚才一页的草稿已暂留。回到该页可继续编辑并保存。");
+  } else {
+    drafts.delete(id);
+  }
+}
+
 function render() {
-  const count = remote?.count ?? paper?.pages.length ?? 0;
-  const mismatch = paper && remote && (paper.version !== remote.version || paper.pages.length !== count);
-  const note = mismatch ? null : paper?.pages[page - 1];
+  const count = remote?.count ?? deck?.slides.length ?? paper?.pages.length ?? 0;
+  const slide = slideAtCurrentPage();
+  if (editsForSlide && editsForSlide !== slide?.id) leaveEditor(true);
+  const editing = Boolean(editsForSlide);
+  const note = slide ? noteFor(slide.id) : null;
   const number = n => String(n).padStart(2, "0");
   byId("page-number").textContent = count ? number(page) + " / " + number(count) : number(page);
-  byId("slide-title").textContent = note?.title ?? (remote ? "第 " + page + " 页" : "答辩讲稿");
-  byId("slide-notes").textContent = note?.body ?? "";
-  byId("slide-cue").textContent = note?.cue ?? "";
-  byId("slide-cue").hidden = !note?.cue;
+  byId("slide-title").textContent = slide?.title ?? (remote ? "第 " + page + " 页" : "答辩讲稿");
+  const readBody = byId("slide-notes");
+  const readCue = byId("slide-cue");
+  readBody.textContent = note?.body ?? "";
+  readBody.hidden = editing;
+  readCue.textContent = note?.cue ?? "";
+  readCue.hidden = editing || !note?.cue;
   const placeholder = byId("placeholder");
-  placeholder.hidden = Boolean(note?.body || note?.cue);
-  placeholder.textContent = mismatch ? "讲稿与当前投影版本不同，请导入对应版本的讲稿。" :
-    note ? "这一页没有讲稿。" : "导入讲稿后，这里会显示当前投影页的小抄。";
+  placeholder.hidden = editing || Boolean(note?.body || note?.cue);
+  placeholder.textContent = manifestFailed ? "暂时无法读取页序，请刷新讲稿窗口。" :
+    !deck ? "正在读取答辩页序…" :
+    !slide ? "投影页序和讲稿窗口不同，请刷新投影窗口。" :
+    "这一页还没有讲稿。可直接编辑本页，也可以导入讲稿。";
+  form.hidden = !editing;
+  edit.hidden = editing;
+  edit.disabled = !slide;
+  edit.textContent = slide && drafts.has(slide.id) ? "继续编辑草稿" : "编辑本页";
+  download.disabled = !deck;
   previous.disabled = page <= 1;
   next.disabled = page >= count;
 }
+
+fetch("../slides.json?v=figma-26").then(response => {
+  if (!response.ok) throw new Error("Deck unavailable");
+  return response.json();
+}).then(manifest => {
+  if (!Array.isArray(manifest?.slides) || !manifest.slides.length) throw new Error("Missing slides");
+  deck = manifest;
+  if (!remote) page = Math.min(page, deck.slides.length);
+  render();
+}).catch(() => {
+  manifestFailed = true;
+  render();
+});
+
+edit.addEventListener("click", () => {
+  const slide = slideAtCurrentPage();
+  if (!slide) return;
+  const current = drafts.get(slide.id) ?? noteFor(slide.id);
+  editsForSlide = slide.id;
+  bodyField.value = current.body;
+  cueField.value = current.cue;
+  fileStatus("");
+  render();
+  bodyField.focus();
+});
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  if (!editsForSlide) return;
+  const id = editsForSlide;
+  const updated = { body: bodyField.value, cue: cueField.value };
+  try {
+    localStorage.setItem(noteKey(id), JSON.stringify(updated));
+    unsyncedSaves.delete(id);
+    fileStatus("本页讲稿已保存。");
+  } catch {
+    unsyncedSaves.set(id, updated);
+    fileStatus("本页已保留在此窗口，浏览器无法写入本地存储。可以导出讲稿备份。", true);
+  }
+  leaveEditor(false);
+  render();
+  edit.focus();
+});
+
+byId("cancel-edit").addEventListener("click", () => {
+  leaveEditor(false);
+  render();
+  edit.focus();
+});
+
+form.addEventListener("keydown", event => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+    event.preventDefault();
+    form.requestSubmit();
+  }
+});
+
+download.addEventListener("click", () => {
+  if (!deck) return;
+  const pages = deck.slides.map(({id, title}) => ({ id, title, ...noteFor(id) }));
+  const data = JSON.stringify({ deck: "where-nature-remains", version: deck.version, pages }, null, 2);
+  const objectUrl = URL.createObjectURL(new Blob([data], { type: "application/json;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = "Where Nature Remains - 网页答辩讲稿.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+});
 
 function updateConnection() {
   const connected = performance.now() - seenAt < 6000;
@@ -100,7 +235,7 @@ function step(direction) {
     channel.postMessage({ type: "step", direction });
     return;
   }
-  const count = paper?.pages.length || remote?.count || 1;
+  const count = deck?.slides.length || paper?.pages.length || remote?.count || 1;
   const target = Math.max(1, Math.min(page + direction, count));
   if (target === page) return;
   page = target;
@@ -112,7 +247,8 @@ previous.addEventListener("click", () => step(-1));
 next.addEventListener("click", () => step(1));
 
 document.addEventListener("keydown", event => {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.target.matches("input, textarea, [contenteditable]")) return;
+  if (!(event.target instanceof Element) || event.altKey || event.ctrlKey || event.metaKey ||
+      event.target.matches("input, textarea, [contenteditable]")) return;
   if (event.key === " " && event.target.closest("button, a, label")) return;
   const direction = { ArrowLeft: -1, PageUp: -1, ArrowRight: 1, PageDown: 1, " ": 1 }[event.key];
   if (!direction) return;
@@ -129,7 +265,6 @@ launch.addEventListener("click", event => {
   target.searchParams.set("page", page);
   launch.href = target;
   if (!projection || projection.closed) {
-    // The anchor still works when the browser blocks popup features.
     projection = window.open(launch.href, launch.target, "popup,width=1280,height=850");
   }
   if (projection) {
@@ -148,19 +283,25 @@ file.addEventListener("change", async () => {
   if (!file.files[0]) return;
   const selected = file.files[0];
   file.value = "";
+  let incoming;
   try {
-    paper = readNotes(await selected.text());
+    incoming = readNotes(await selected.text());
+    if (deck && incoming.version !== deck.version && incoming.version !== deck.previous?.version &&
+        !incoming.pages.some(note => deck.slides.some(slide => slide.id === note.id))) {
+      throw new Error("Notes do not match this deck");
+    }
   } catch {
     fileStatus("无法读取这份讲稿。请选择为本答辩准备的JSON文件。", true);
     return;
   }
+  paper = incoming;
   try {
     localStorage.setItem(storageKey, JSON.stringify(paper));
-    fileStatus("讲稿已保存在此浏览器。");
+    fileStatus("讲稿已导入。你已保存的逐页修改会保留。");
   } catch {
     fileStatus("讲稿已导入此窗口。浏览器禁止本地存储，关闭后需重新导入。", true);
   }
-  if (!remote) page = Math.min(page, paper.pages.length);
+  if (!remote) page = Math.min(page, deck?.slides.length ?? paper.pages.length);
   render();
 });
 

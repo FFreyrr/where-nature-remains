@@ -1,0 +1,143 @@
+{
+  "version": "4f0aa8232ad6",
+  "slides": [
+    {
+      "id": "30:1428",
+      "title": "Where Nature Remains"
+    },
+    {
+      "id": "30:1439",
+      "title": "Research question"
+    },
+    {
+      "id": "57:236",
+      "title": "Where the question began"
+    },
+    {
+      "id": "60:305",
+      "title": "Theoretical Research"
+    },
+    {
+      "id": "72:34",
+      "title": "Why VR Animation?"
+    },
+    {
+      "id": "31:1709",
+      "title": "Market research"
+    },
+    {
+      "id": "53:35",
+      "title": "Project Concept"
+    },
+    {
+      "id": "54:52",
+      "title": "How Did Nature Change These Places?"
+    },
+    {
+      "id": "54:55",
+      "title": "How does timber hold these buildings up?"
+    },
+    {
+      "id": "31:1622",
+      "title": "From a fresco fragment to a full figure"
+    },
+    {
+      "id": "31:1647",
+      "title": "From generated views to a 3D figure"
+    },
+    {
+      "id": "30:1463",
+      "title": "Pompeii"
+    },
+    {
+      "id": "34:1896",
+      "title": "Pompeii — motion study",
+      "video": "pompeii"
+    },
+    {
+      "id": "82:180",
+      "title": "Pompeii — film highlights",
+      "video": "pompeii-highlights"
+    },
+    {
+      "id": "30:1478",
+      "title": "Temple of Concordia"
+    },
+    {
+      "id": "30:1486",
+      "title": "Temple of Concordia — motion study",
+      "video": "concordia"
+    },
+    {
+      "id": "30:1493",
+      "title": "Yingxian Wooden Pagoda"
+    },
+    {
+      "id": "30:1503",
+      "title": "Yingxian Wooden Pagoda — motion study",
+      "video": "yingxian"
+    },
+    {
+      "id": "30:1510",
+      "title": "Hanging Temple"
+    },
+    {
+      "id": "30:1519",
+      "title": "Hanging Temple — motion study",
+      "video": "hanging-temple"
+    },
+    {
+      "id": "30:1552",
+      "title": "On the panoramic screen"
+    },
+    {
+      "id": "54:58",
+      "title": "Playback inside the headset"
+    },
+    {
+      "id": "30:1560",
+      "title": "The Pompeii exhibition"
+    },
+    {
+      "id": "30:1573",
+      "title": "Next Steps"
+    },
+    {
+      "id": "33:1831",
+      "title": "Special Thanks"
+    },
+    {
+      "id": "54:61",
+      "title": "Image credits"
+    }
+  ],
+  "previous": {
+    "version": "e799c07e84f6",
+    "ids": [
+      "30:1428",
+      "30:1439",
+      "57:236",
+      "72:34",
+      null,
+      "54:52",
+      "54:55",
+      "31:1622",
+      "31:1647",
+      "30:1463",
+      "34:1896",
+      "82:180",
+      "30:1478",
+      "30:1486",
+      "30:1493",
+      "30:1503",
+      "30:1510",
+      "30:1519",
+      "30:1552",
+      "54:58",
+      "30:1560",
+      "30:1573",
+      "33:1831",
+      "54:61"
+    ]
+  }
+}

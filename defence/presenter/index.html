@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>答辩讲稿 — Where Nature Remains</title>
-  <link rel="stylesheet" href="presenter.css?v=1">
-  <script src="presenter.js?v=1" type="module"></script>
+  <link rel="stylesheet" href="presenter.css?v=2">
+  <script src="presenter.js?v=2" type="module"></script>
 </head>
 <body>
   <header class="controls">
@@ -16,6 +16,7 @@
     <div class="actions">
       <label class="button" for="notes-file" tabindex="0">导入讲稿</label>
       <input id="notes-file" class="visually-hidden" type="file" accept=".json,application/json">
+      <button id="download-notes" class="button" type="button" disabled>导出讲稿</button>
       <a id="projection" class="button primary" href="../" target="_blank">打开投影窗口</a>
     </div>
   </header>
@@ -28,9 +29,20 @@
     <p id="slide-cue" class="cue" hidden></p>
     <div id="slide-notes" class="notes" lang="en"></div>
     <p id="placeholder" class="placeholder">导入讲稿后，这里会显示当前投影页的小抄。</p>
+    <form id="note-editor" class="note-editor" hidden>
+      <label for="note-cue">演讲提示</label>
+      <input id="note-cue" type="text" autocomplete="off">
+      <label for="note-body">本页讲稿</label>
+      <textarea id="note-body" rows="8" spellcheck="false"></textarea>
+      <div class="editor-actions">
+        <button id="cancel-edit" class="button" type="button">取消</button>
+        <button class="button primary" type="submit">保存本页</button>
+      </div>
+    </form>
   </main>
   <footer class="navigation" aria-label="幻灯片翻页">
     <button id="previous-slide" class="button" disabled>← 上一页</button>
+    <button id="edit-note" class="button" disabled>编辑本页</button>
     <button id="next-slide" class="button primary" disabled>下一页 →</button>
   </footer>
 </body>

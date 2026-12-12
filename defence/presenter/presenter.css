@@ -81,3 +81,24 @@ h1 { font-size: clamp(1.45rem, 3.4vw, 2.15rem); line-height: 1.2; margin: 0; }
   .identity, .actions { gap: 9px; }
   .slide { gap: 10px; }
 }
+
+.note-editor { display: grid; gap: 10px; max-width: 760px; }
+.note-editor[hidden] { display: none; }
+.note-editor label { color: #cbded1; font-size: .95rem; }
+.note-editor input, .note-editor textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #505a54;
+  border-radius: 7px;
+  background: #212824;
+  color: #f2f0e9;
+  font: inherit;
+  line-height: 1.5;
+}
+.note-editor input:focus-visible, .note-editor textarea:focus-visible {
+  outline: 2px solid #a9d7bb;
+  outline-offset: 2px;
+}
+.note-editor textarea { resize: vertical; }
+.editor-actions { display: flex; justify-content: flex-end; gap: 10px; }

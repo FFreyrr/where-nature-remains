@@ -21,10 +21,30 @@
     [16, "hanging-temple"],
   ]);
   const showGifs = params.get("motion") === "gif";
+  const manifestUrl = new URL("../../defence/slides.json", location.href);
+  const requestedVersion = requested.searchParams.get("v");
+  if (requestedVersion) manifestUrl.searchParams.set("v", requestedVersion);
+  let currentDeck;
+  let figmaClips;
+
+  fetch(manifestUrl).then(response => {
+    if (!response.ok) return null;
+    return response.json();
+  }).then(deck => {
+    if (!Array.isArray(deck?.slides)) return;
+    currentDeck = deck;
+    figmaClips = new Map(deck.slides.flatMap((slide, index) =>
+      /^[a-z-]+$/.test(slide.video ?? "") ? [[index + 1, slide.video]] : []));
+    updateFilm();
+  }).catch(() => {});
+
+  function figmaDeckIsOpen(app) {
+    return Boolean(currentDeck && currentDeck.slides.length === app.pdfDocument?.numPages);
+  }
   let active;
   let prepared;
 
-  function prepare(slug) {
+  function prepare(slug, withHeader) {
     if (prepared?.dataset.slug === slug) return;
     if (prepared) {
       prepared.removeAttribute("src");
@@ -34,7 +54,7 @@
     if (!slug) return;
     const video = document.createElement("video");
     video.dataset.slug = slug;
-    video.className = "case-film";
+    video.className = withHeader ? "case-film figma-film" : "case-film";
     video.preload = "auto";
     video.defaultMuted = video.muted = true;
     video.playsInline = true;
@@ -49,8 +69,12 @@
     const app = window.PDFViewerApplication;
     if (!app?.pdfDocument) return;
     const page = app.page;
-    const casePage = app.pdfDocument.numPages >= 22 ? page - 2 : page;
-    const clips = app.pdfDocument.numPages === 24 ? clipsWithHighlights : originalClips;
+    const withHeader = figmaDeckIsOpen(app);
+    const legacyPages = app.pdfDocument.numPages;
+    const casePage = withHeader ? page : legacyPages >= 22 ? page - 2 : page;
+    const clips = withHeader ? figmaClips :
+      legacyPages === 24 ? clipsWithHighlights : legacyPages < 24 ? originalClips : null;
+    if (!clips) return;
     const slug = clips.get(casePage);
     const view = slug && app.pdfViewer.getPageView(page - 1);
     const target = view?.renderingState === 3 && view.div;
@@ -66,16 +90,16 @@
     if (!slug) {
       if (!showGifs && !navigator.connection?.saveData) {
         const next = Array.from(clips).find(([number]) => number > casePage);
-        prepare(next?.[1]);
+        prepare(next?.[1], withHeader);
       }
       return;
     }
     if (active) return;
-    if (!showGifs) prepare(slug);
+    if (!showGifs) prepare(slug, withHeader);
     if (!target?.isConnected) return;
     if (showGifs) {
       const image = new Image();
-      image.className = "case-film";
+      image.className = withHeader ? "case-film figma-film" : "case-film";
       image.dataset.slug = slug;
       image.alt = "";
       const version = slug === "pompeii" ? "palace-fast-start" : "58fb55b79fb5";
@@ -106,7 +130,7 @@
         type: "state",
         page: app.page,
         count: app.pdfDocument.numPages,
-        version: requested.searchParams.get("v"),
+        version: figmaDeckIsOpen(app) ? currentDeck.version : requestedVersion,
       });
     };
 
