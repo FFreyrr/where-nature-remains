@@ -23,6 +23,7 @@
   const clipVersions = new Map([
     ["pompeii-highlights", "pompeii-1108-1"],
     ["hanging-temple", "hanging-1215-1"],
+    ["vr-playback", "vr-playback-1215-1"],
     ["concordia", "full-cases-1"],
     ["yingxian", "full-cases-1"],
   ]);
@@ -64,7 +65,8 @@
     video.preload = "auto";
     video.defaultMuted = video.muted = true;
     video.playsInline = true;
-    video.loop = true;
+    video.controls = slug === "vr-playback";
+    video.loop = !video.controls;
     video.setAttribute("aria-label", slug.replace(/-/g, " ") + " animation");
     const version = clipVersions.get(slug) ?? "stream-1";
     video.src = new URL(slug + ".mp4?v=" + version, defence).href;

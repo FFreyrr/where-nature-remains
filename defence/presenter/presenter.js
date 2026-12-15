@@ -140,7 +140,7 @@ function render() {
   next.disabled = page >= count;
 }
 
-fetch("../slides.json?v=pompeii-1108-1").then(response => {
+fetch("../slides.json?v=75a443327067").then(response => {
   if (!response.ok) throw new Error("Deck unavailable");
   return response.json();
 }).then(manifest => {

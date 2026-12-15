@@ -1,5 +1,5 @@
 {
-  "version": "d9fd2f555b74",
+  "version": "75a443327067",
   "slides": [
     {
       "id": "30:1428",
@@ -96,7 +96,9 @@
     },
     {
       "id": "54:58",
-      "title": "Playback inside the headset"
+      "title": "Playback inside the headset",
+      "video": "vr-playback",
+      "videoDuration": 19.573991
     },
     {
       "id": "30:1560",

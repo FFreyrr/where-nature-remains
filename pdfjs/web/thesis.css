@@ -18,6 +18,14 @@
 
 .page .case-film { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; pointer-events:none; z-index:4; }
 .page .case-film.figma-film { clip-path: inset(8.14815% 0 0 0); }
+.page .case-film[data-slug="vr-playback"] {
+  inset: 19.444444% auto auto 11.111111%;
+  width: 77.777778%;
+  height: 77.777778%;
+  object-fit: contain;
+  clip-path: none;
+}
+.page video.case-film[data-slug="vr-playback"] { pointer-events: auto; }
 @media print { .case-film { display:none } }
 
 .toolbarButton.defence-window-button {
