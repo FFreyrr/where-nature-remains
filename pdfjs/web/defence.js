@@ -134,10 +134,89 @@
     if (!/^[a-f0-9-]{36}$/.test(session ?? "")) session = null;
 
     let channel;
+    const pointer = document.createElement("div");
+    pointer.className = "speaker-pointer";
+    pointer.setAttribute("aria-hidden", "true");
+    let expiry;
+    function clearPointer() {
+      clearTimeout(expiry);
+      pointer.remove();
+    }
+    function point({ page, x, y }) {
+      if (page !== app.page) return;
+      if (![x, y].every(n => Number.isFinite(n) && n >= 0 && n <= 1)) {
+        clearPointer();
+        return;
+      }
+      const view = app.pdfViewer.getPageView(page - 1);
+      if (!view?.div.isConnected) return;
+      if (pointer.parentNode !== view.div) view.div.append(pointer);
+      pointer.style.left = x * 100 + "%";
+      pointer.style.top = y * 100 + "%";
+      clearTimeout(expiry);
+      expiry = setTimeout(clearPointer, 2400);
+    }
+
+    // Reuse the projected frame, including the film, without a second video player.
+    const buffer = document.createElement("canvas");
+    const ctx = buffer.getContext("2d", { alpha: false });
+    let encoding = false;
+    function sendPreview() {
+      if (encoding || !app.pdfDocument) return;
+      const page = app.page;
+      const view = app.pdfViewer.getPageView(page - 1);
+      if (view?.renderingState !== 3 || !view.canvas?.width) return;
+      const film = view.div.querySelector(".case-film");
+      const playing = film && (film.videoWidth || film.naturalWidth);
+      const width = playing ? 640 : 864;
+      if (buffer.width !== width) {
+        buffer.width = width;
+        buffer.height = width * 9 / 16;
+      }
+      const height = buffer.height;
+      ctx.drawImage(view.canvas, 0, 0, width, height);
+      if (playing) {
+        const rect = view.div.getBoundingClientRect();
+        const box = film.getBoundingClientRect();
+        const sx = width / view.div.clientWidth;
+        const sy = height / view.div.clientHeight;
+        let x = (box.left - rect.left - view.div.clientLeft) * sx;
+        let y = (box.top - rect.top - view.div.clientTop) * sy;
+        let w = box.width * sx;
+        let h = box.height * sy;
+        ctx.save();
+        if (film.classList.contains("figma-film") && film.dataset.slug !== "vr-playback") {
+          ctx.beginPath();
+          ctx.rect(0, height * 0.0814815, width, height);
+          ctx.clip();
+        }
+        if (getComputedStyle(film).objectFit === "contain") {
+          if (film.classList.contains("defence-preview")) ctx.fillRect(x, y, w, h);
+          const ratio = (film.videoWidth || film.naturalWidth) / (film.videoHeight || film.naturalHeight);
+          const fit = Math.min(w / ratio, h);
+          x += (w - fit * ratio) / 2;
+          y += (h - fit) / 2;
+          w = fit * ratio;
+          h = fit;
+        }
+        ctx.drawImage(film, x, y, w, h);
+        ctx.restore();
+      }
+      encoding = true;
+      buffer.toBlob(blob => {
+        encoding = false;
+        if (blob && page === app.page) channel.postMessage({
+          type: "frame", page, blob, film: Boolean(film || figmaClips?.has(page)),
+          teaser: Boolean(view.div.querySelector("button.defence-preview")),
+        });
+      }, "image/jpeg", playing ? 0.8 : 0.94);
+    }
+
     const sendPage = () => {
       if (!channel || !app.pdfDocument) return;
       channel.postMessage({
         type: "state",
+        monitor: true,
         page: app.page,
         count: app.pdfDocument.numPages,
         version: figmaDeckIsOpen(app) ? currentDeck.version : requestedVersion,
@@ -147,7 +226,11 @@
     function join(id) {
       channel = new BroadcastChannel("where-nature-remains.defence." + id);
       channel.addEventListener("message", ({ data }) => {
-        if (data?.type === "hello") {
+        if (data?.type === "pointer") {
+          point(data);
+        } else if (data?.type === "preview" && data.page === app.page) {
+          sendPreview();
+        } else if (data?.type === "hello") {
           sendPage();
         } else if (data?.type === "step" && (data.direction === 1 || data.direction === -1) && app.pdfDocument) {
           const page = Math.max(1, Math.min(app.page + data.direction, app.pdfDocument.numPages));
@@ -158,7 +241,10 @@
     }
 
     if (session) join(session);
-    app.eventBus.on("pagechanging", sendPage);
+    app.eventBus.on("pagechanging", () => {
+      clearPointer();
+      sendPage();
+    });
     app.eventBus.on("pagesinit", sendPage);
 
     if (session && params.get("audience") === "1") {
@@ -192,7 +278,7 @@
       presenter.searchParams.set("sync", session);
       speaker.href = presenter;
       speaker.target = "where-nature-remains-speaker-" + session;
-      const popup = window.open(speaker.href, speaker.target, "popup,width=840,height=860");
+      const popup = window.open(speaker.href, speaker.target, "popup,width=1100,height=860");
       if (popup) {
         event.preventDefault();
         popup.focus();

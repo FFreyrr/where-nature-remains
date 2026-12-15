@@ -1,3 +1,5 @@
+import { createMonitor } from "./monitor.js?v=pointer-1";
+
 const byId = id => document.getElementById(id);
 const storageKey = "where-nature-remains.notes.v2";
 const legacyKey = "where-nature-remains.notes.v1";
@@ -32,6 +34,7 @@ let page = 1;
 let remote;
 let seenAt = -Infinity;
 let projection = window.opener;
+const monitor = createMonitor(channel);
 
 function readNotes(text) {
   const parsed = JSON.parse(text);
@@ -115,6 +118,7 @@ function render() {
   const slide = slideAtCurrentPage();
   if (editsForSlide && editsForSlide !== slide?.id) leaveEditor(true);
   const editing = Boolean(editsForSlide);
+  monitor.update(slide && page, deck?.version, status.dataset.connected === "true" && remote?.monitor === true);
   const note = slide ? noteFor(slide.id) : null;
   const number = n => String(n).padStart(2, "0");
   byId("page-number").textContent = count ? number(page) + " / " + number(count) : number(page);
@@ -213,6 +217,7 @@ function updateConnection() {
   const label = connected ? "已与投影同步" : "等待投影连接";
   if (status.textContent !== label) status.textContent = label;
   status.dataset.connected = String(connected);
+  monitor.update(slideAtCurrentPage() && page, deck?.version, connected && remote.monitor === true);
 }
 
 channel.addEventListener("message", ({ data }) => {

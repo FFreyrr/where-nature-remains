@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>答辩讲稿 — Where Nature Remains</title>
-  <link rel="stylesheet" href="presenter.css?v=2">
-  <script src="presenter.js?v=vr-playback-1215-1" type="module"></script>
+  <link rel="stylesheet" href="presenter.css?v=pointer-1">
+  <script src="presenter.js?v=pointer-1" type="module"></script>
 </head>
 <body>
   <header class="controls">
@@ -21,6 +21,22 @@
     </div>
   </header>
   <main class="script">
+    <aside class="monitor" aria-label="当前幻灯片">
+      <div id="preview" class="preview">
+        <canvas id="preview-canvas" width="864" height="486" aria-label="当前页缩略图"></canvas>
+        <span id="preview-message">正在载入预览…</span>
+        <i id="preview-dot" hidden></i>
+      </div>
+      <div class="monitor-caption">
+        <span id="preview-hint">当前页预览</span>
+        <button type="button" id="resize-preview" aria-label="放大预览" title="放大预览" aria-pressed="false">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/>
+          </svg>
+        </button>
+      </div>
+    </aside>
+    <section class="reading">
     <p id="file-status" class="file-status" role="status" hidden></p>
     <div class="slide">
       <span id="page-number" class="page-number">01</span>
@@ -39,6 +55,7 @@
         <button class="button primary" type="submit">保存本页</button>
       </div>
     </form>
+    </section>
   </main>
   <footer class="navigation" aria-label="幻灯片翻页">
     <button id="previous-slide" class="button" disabled>← 上一页</button>
