@@ -1,5 +1,5 @@
 {
-  "version": "b40cae26b02d",
+  "version": "9364c0c0687c",
   "slides": [
     {
       "id": "30:1428",
@@ -109,12 +109,12 @@
       "title": "Next Steps"
     },
     {
-      "id": "33:1831",
-      "title": "Special Thanks"
-    },
-    {
       "id": "54:61",
       "title": "Image credits"
+    },
+    {
+      "id": "33:1831",
+      "title": "Special Thanks"
     }
   ],
   "previous": {
