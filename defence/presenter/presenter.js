@@ -1,10 +1,33 @@
 import { createMonitor } from "./monitor.js?v=compact-2";
 
 const byId = id => document.getElementById(id);
-const storageKey = "where-nature-remains.notes.v2";
-const legacyKey = "where-nature-remains.notes.v1";
-const noteKey = id => "where-nature-remains.note." + id;
 const url = new URL(location.href);
+const token = new URLSearchParams(url.hash.slice(1)).get("notes");
+let scope = "";
+let linkedNotes = null;
+if (token !== null) {
+  // Only the fragment carries the key. The audience URL never includes it.
+  try {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new Error("Invalid link");
+    byId("placeholder").textContent = "正在读取讲稿…";
+    const bytes = Uint8Array.from(atob(token.replace(/-/g, "+").replace(/_/g, "/") + "="), c => c.charCodeAt(0));
+    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    const id = Array.from(hash.slice(0, 16), v => v.toString(16).padStart(2, "0")).join("");
+    const response = await fetch("./" + id + ".bin");
+    if (!response.ok) throw new Error("Missing file");
+    const payload = new Uint8Array(await response.arrayBuffer());
+    const key = await crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["decrypt"]);
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: payload.slice(0, 12) }, key, payload.slice(12));
+    linkedNotes = readNotes(new TextDecoder().decode(plain));
+    scope = "." + id;
+  } catch {
+    scope = ".unavailable." + crypto.randomUUID();
+    fileStatus("讲稿载入失败，请重新打开完整链接或导入讲稿文件。", true);
+  }
+}
+const storageKey = "where-nature-remains.notes.v2" + scope;
+const legacyKey = "where-nature-remains.notes.v1";
+const noteKey = id => "where-nature-remains.note." + id + scope;
 const linkedSession = url.searchParams.get("sync");
 const session = /^[a-f0-9-]{36}$/.test(linkedSession ?? "") ? linkedSession : crypto.randomUUID();
 
@@ -26,7 +49,7 @@ const cueField = byId("note-cue");
 const download = byId("download-notes");
 const drafts = new Map();
 const unsyncedSaves = new Map();
-let paper = loadNotes();
+let paper = loadNotes() ?? linkedNotes;
 let editsForSlide;
 let deck;
 let manifestFailed = false;
@@ -50,7 +73,7 @@ function readNotes(text) {
 }
 
 function loadNotes() {
-  for (const key of [storageKey, legacyKey]) {
+  for (const key of (scope ? [storageKey] : [storageKey, legacyKey])) {
     try {
       const text = localStorage.getItem(key);
       if (text) return readNotes(text);
