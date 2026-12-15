@@ -26,19 +26,7 @@
   clip-path: none;
 }
 .page video.case-film[data-slug="vr-playback"] { pointer-events: auto; }
-.page .speaker-pointer {
-  position: absolute;
-  z-index: 20;
-  pointer-events: none;
-  width: clamp(14px, 1.2vw, 26px);
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  background: #ff3333;
-  border-radius: 50%;
-  border: 2px solid white;
-  box-shadow: 0 0 0 1px #75141466, 0 0 10px 3px #ff26268c;
-}
-@media print { .case-film, .speaker-pointer { display:none } }
+@media print { .case-film { display:none } }
 
 .toolbarButton.defence-window-button {
   display: inline-flex;

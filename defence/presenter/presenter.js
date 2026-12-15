@@ -1,4 +1,4 @@
-import { createMonitor } from "./monitor.js?v=pointer-1";
+import { createMonitor } from "./monitor.js?v=compact-2";
 
 const byId = id => document.getElementById(id);
 const storageKey = "where-nature-remains.notes.v2";
