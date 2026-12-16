@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>答辩讲稿 — Where Nature Remains</title>
   <link rel="stylesheet" href="presenter.css?v=compact-2">
-  <script src="presenter.js?v=notes-1216-1" type="module"></script>
+  <link rel="stylesheet" href="reader.css?v=read-1216a">
+  <script src="presenter.js?v=read-1216a" type="module"></script>
 </head>
 <body>
   <header class="controls">
@@ -30,6 +31,41 @@
       <div class="preview">
         <canvas id="preview-canvas" width="480" height="270" aria-label="当前页缩略图"></canvas>
         <span id="preview-message">载入中…</span>
+      </div>
+      <div class="reader" id="reader" role="group" aria-label="英文跟读" hidden>
+        <div class="transport">
+          <button type="button" id="read-play" class="button primary">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path id="read-symbol" d="M5 3v14l12-7z" fill="currentColor"/></svg>
+            <span id="read-label">朗读本页</span>
+          </button>
+          <button type="button" id="read-prev" aria-label="上一句" title="上一句">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4v12M16 4 7 10l9 6z"/></svg>
+          </button>
+          <button type="button" id="read-again" aria-label="重听本句" title="重听本句">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4v5h5M3.5 9a6.6 6.6 0 1 1 1.2 5.1"/></svg>
+          </button>
+          <button type="button" id="read-next" aria-label="下一句" title="下一句">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 4v12M4 4l9 6-9 6z"/></svg>
+          </button>
+          <span id="read-count" aria-live="polite"></span>
+        </div>
+        <div class="read-options">
+          <select id="read-mode" aria-label="朗读模式">
+            <option value="page">整页连读</option>
+            <option value="line">逐句跟读</option>
+          </select>
+          <select id="read-rate" aria-label="朗读语速">
+            <option value="0.6">0.6×</option>
+            <option value="0.75">0.75×</option>
+            <option value="0.85">0.85×</option>
+            <option value="0.9">0.9×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.1">1.1×</option>
+            <option value="1.25">1.25×</option>
+          </select>
+          <button type="button" id="read-stop" hidden>停止</button>
+        </div>
+        <span id="read-hint" role="status"></span>
       </div>
     </div>
     <p id="slide-cue" class="cue" hidden></p>

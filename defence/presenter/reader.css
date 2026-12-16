@@ -1,0 +1,84 @@
+/* Keep the script full width, with the voice controls beside the thumbnail. */
+.slide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(104px, 18vw, 176px);
+  gap: 10px 16px;
+}
+.preview { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+.slide-heading { align-self: end; }
+.slide:has(.reader[hidden]) .preview { grid-row: 1; }
+.slide:has(.reader[hidden]) .slide-heading { align-self: center; }
+.reader:not([hidden]), .read-options, .transport, #read-play {
+  display: flex;
+  align-items: center;
+}
+.reader {
+  grid-column: 1;
+  align-self: start;
+  flex-wrap: wrap;
+  gap: 7px 12px;
+  font: 14px "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+.transport { gap: 2px; }
+.read-options { gap: 6px; }
+.reader svg { width: 17px; height: 17px; display: block; }
+.reader button:not(.primary) svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.reader button, .reader select {
+  height: 34px;
+  cursor: pointer;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+}
+.reader button:not(.primary) {
+  min-width: 33px;
+  padding: 0 8px;
+  border: 0;
+  color: #d0e6d6;
+  background: transparent;
+}
+.reader button:not(.primary):hover:enabled { background: #29382f; }
+.reader button:disabled { opacity: .32; cursor: default; }
+.reader select {
+  background: #202723;
+  color: #e1e9e2;
+  border: 1px solid #48544c;
+  padding: 0 5px;
+}
+#read-play { gap: 5px; margin-right: 4px; justify-content: center; min-width: 99px; padding: 0 9px; font-weight: 600; }
+#read-count { margin-left: 5px; font-size: 13px; font-variant-numeric: tabular-nums; color: #c2d4c9; white-space: nowrap; }
+#read-hint { color: #b6c4ba; font-size: 12px; }
+#read-hint[data-error="true"] { color: #f0b9a3; }
+.spoken-line { cursor: pointer; border-radius: .1em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.spoken-line:hover { text-decoration: underline; text-decoration-color: #84b99b; text-underline-offset: .14em; text-decoration-thickness: 1px; }
+.spoken-line[aria-current] { background: #304d40; color: #e0fbe8; box-shadow: 0 0 0 .06em #304d40; }
+.reader :focus-visible, .spoken-line:focus-visible { outline: 2px solid #a9d7bb; outline-offset: 2px; }
+@media (max-width: 890px) {
+  .preview { grid-row: 1; }
+  .reader { grid-column: 1 / -1; }
+  .slide-heading { align-self: center; }
+}
+@media (max-width: 599px), (max-height: 639px) {
+  .slide:has(.reader:not([hidden])) { display: contents; }
+  .script:has(.reader:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(94px, 24vw, 126px);
+    align-content: start;
+    gap: 0 10px;
+  }
+  .script > :not(.slide) { grid-column: 1/-1; }
+  .script .file-status:not([hidden]) { grid-row: 1; }
+  .script:has(.reader:not([hidden])) .cue { grid-row: 4; }
+  .script:has(.reader:not([hidden])) .notes { grid-row: 5; }
+  .slide:has(.reader:not([hidden])) .slide-heading { grid-column: 1; grid-row: 2; padding: 12px 0; }
+  .slide:has(.reader:not([hidden])) .preview { grid-row: 2; margin: 8px 0; }
+  .reader { grid-row: 3; position: sticky; top: 0; z-index: 1; padding: 8px 0; margin-bottom: 10px; background: #151817; border-bottom: 1px solid #393e3b; gap: 5px 8px; }
+  #read-hint { flex: 1 1 80px; }
+  #read-count { margin-left: 2px; }
+}

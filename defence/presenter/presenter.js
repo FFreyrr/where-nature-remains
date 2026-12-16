@@ -1,3 +1,4 @@
+import { createReader } from "./reader.js?v=read-1216a";
 import { createMonitor } from "./monitor.js?v=compact-2";
 
 const byId = id => document.getElementById(id);
@@ -5,6 +6,7 @@ const url = new URL(location.href);
 const token = new URLSearchParams(url.hash.slice(1)).get("notes");
 let scope = "";
 let linkedNotes = null;
+let recordings;
 if (token !== null) {
   // Only the fragment carries the key. The audience URL never includes it.
   try {
@@ -20,6 +22,7 @@ if (token !== null) {
     const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: payload.slice(0, 12) }, key, payload.slice(12));
     linkedNotes = readNotes(new TextDecoder().decode(plain));
     scope = "." + id;
+    recordings = { key, folder: "./voice-" + id };
   } catch {
     scope = ".unavailable." + crypto.randomUUID();
     fileStatus("讲稿载入失败，请重新打开完整链接或导入讲稿文件。", true);
@@ -58,6 +61,7 @@ let remote;
 let seenAt = -Infinity;
 let projection = window.opener;
 const monitor = createMonitor(channel);
+const readAloud = createReader(recordings);
 
 function readNotes(text) {
   const parsed = JSON.parse(text);
@@ -148,7 +152,7 @@ function render() {
   byId("slide-title").textContent = slide?.title ?? (remote ? "第 " + page + " 页" : "答辩讲稿");
   const readBody = byId("slide-notes");
   const readCue = byId("slide-cue");
-  readBody.textContent = note?.body ?? "";
+  readAloud(slide && !editing ? page : null, editing ? "" : note?.body ?? "");
   readBody.hidden = editing;
   readCue.textContent = note?.cue ?? "";
   readCue.hidden = editing || !note?.cue;
@@ -282,7 +286,7 @@ next.addEventListener("click", () => step(1));
 
 document.addEventListener("keydown", event => {
   if (!(event.target instanceof Element) || event.altKey || event.ctrlKey || event.metaKey ||
-      event.target.matches("input, textarea, [contenteditable]")) return;
+      event.target.matches("input, textarea, select, [contenteditable]")) return;
   if (event.key === " " && event.target.closest("button, a, label")) return;
   const direction = { ArrowLeft: -1, PageUp: -1, ArrowRight: 1, PageDown: 1, " ": 1 }[event.key];
   if (!direction) return;
